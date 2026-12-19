@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# vraxell (VRAM + Xell) — temporarily pauses Plasma Shell & KRunner while a game runs
+# to reclaim ~196 MiB of VRAM, then restores them automatically on exit.
+set -u
+
+SERVICES=(
+    "plasma-plasmashell.service"
+    "plasma-krunner.service"
+)
+
+STOPPED=()
+
+restore_services() {
+    for svc in "${STOPPED[@]}"; do
+        systemctl --user start "$svc" >/dev/null 2>&1 || true
+    done
+}
+
+trap restore_services EXIT INT TERM
+
+for svc in "${SERVICES[@]}"; do
+    if systemctl --user is-active --quiet "$svc"; then
+        if systemctl --user stop "$svc" >/dev/null 2>&1; then
+            STOPPED+=("$svc")
+        fi
+    fi
+done
+
+"$@"
+exit $?
